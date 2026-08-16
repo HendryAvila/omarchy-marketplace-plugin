@@ -12,8 +12,14 @@ Panel {
   ipcTarget: "marketplace.plugins"
 
   readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color background: Color.background
+  readonly property color accent: Color.accent
+  readonly property color urgent: bar ? bar.urgent : Color.urgent
   readonly property color surface: Color.popups.background
   readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color subtle: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.06)
+  readonly property color subtleHover: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.1)
+  readonly property color subtleActive: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.15)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
   // ── state ──────────────────────────────────────────────────────────
@@ -136,15 +142,27 @@ Panel {
     installProcess.running = true
   }
 
-  // ── accent colors ──────────────────────────────────────────────────
-  function accentColor(name) {
+  // ── accent colors (theme-aware) ────────────────────────────────────
+  function pluginAccent(name) {
+    // Map plugin accent names to theme-aware colors
     var map = {
-      "violet": "#a78bfa", "lime": "#a3e635", "amber": "#fbbf24",
-      "coral": "#fb7185", "blue": "#60a5fa", "cyan": "#22d3ee",
-      "emerald": "#34d399", "rose": "#f472b6", "orange": "#fb923c",
-      "indigo": "#818cf8", "teal": "#2dd4bf"
+      "violet": Qt.rgba(0.65, 0.55, 0.98, 1),
+      "lime": Qt.rgba(0.64, 0.90, 0.21, 1),
+      "amber": Qt.rgba(0.98, 0.75, 0.14, 1),
+      "coral": Qt.rgba(0.98, 0.44, 0.52, 1),
+      "blue": root.accent,
+      "cyan": Qt.rgba(0.13, 0.83, 0.93, 1),
+      "emerald": Qt.rgba(0.20, 0.83, 0.60, 1),
+      "rose": Qt.rgba(0.96, 0.45, 0.71, 1),
+      "orange": Qt.rgba(0.98, 0.57, 0.24, 1),
+      "indigo": Qt.rgba(0.51, 0.55, 0.97, 1),
+      "teal": Qt.rgba(0.18, 0.83, 0.80, 1)
     }
-    return map[name] || "#60a5fa"
+    return map[name] || root.accent
+  }
+
+  function statusColor(ok) {
+    return ok ? Qt.rgba(0.20, 0.83, 0.60, 1) : root.urgent
   }
 
   // ── bar icon ───────────────────────────────────────────────────────
@@ -181,7 +199,7 @@ Panel {
       onMoveRequested: function(dx, dy) {
         if (dy !== 0)
           panelFlick.contentY = Math.max(0, Math.min(panelFlick.contentHeight - panelFlick.height,
-                                                     panelFlick.contentY + dy * 56))
+                                                     panelFlick.contentY + dy * Style.space(56)))
       }
 
       Flickable {
@@ -198,16 +216,16 @@ Panel {
         Column {
           id: column
           width: panelFlick.width
-          spacing: 12
+          spacing: Style.space(12)
 
           // ── header ─────────────────────────────────────
           RowLayout {
             width: parent.width
-            spacing: 8
+            spacing: Style.space(8)
             Text {
               text: "Marketplace"
               font.family: root.fontFamily
-              font.pixelSize: 16
+              font.pixelSize: Style.font.title
               font.weight: Font.Bold
               color: root.foreground
             }
@@ -215,12 +233,12 @@ Panel {
             Text {
               text: registry ? registry.totalPlugins + " plugins" : "Loading..."
               font.family: root.fontFamily
-              font.pixelSize: 11
+              font.pixelSize: Style.font.bodySmall
               color: root.dim
             }
             Rectangle {
-              width: 6; height: 6; radius: 3
-              color: fetchProcess.running ? "#fbbf24" : "#34d399"
+              width: Style.space(6); height: Style.space(6); radius: Style.space(3)
+              color: fetchProcess.running ? Qt.rgba(0.98, 0.75, 0.14, 1) : Qt.rgba(0.20, 0.83, 0.60, 1)
               visible: registry !== null
             }
           }
@@ -231,39 +249,41 @@ Panel {
             width: parent.width
             placeholderText: "Search plugins, tags, authors..."
             font.family: root.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: Style.font.body
             color: root.foreground
             background: Rectangle {
-              radius: 8
-              color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06)
+              radius: Style.cornerRadius
+              color: root.subtle
               border.color: searchField.activeFocus ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.2) : "transparent"
               border.width: 1
             }
-            leftPadding: 32; rightPadding: 12; topPadding: 10; bottomPadding: 10
+            leftPadding: Style.space(32); rightPadding: Style.space(12)
+            topPadding: Style.space(10); bottomPadding: Style.space(10)
             onTextChanged: root.searchQuery = text
             Text {
-              anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter
-              text: "\ue905"; font.family: "omarchy"; font.pixelSize: 14; color: root.dim
+              anchors.left: parent.left; anchors.leftMargin: Style.space(10)
+              anchors.verticalCenter: parent.verticalCenter
+              text: "\ue905"; font.family: "omarchy"; font.pixelSize: Style.font.body; color: root.dim
             }
           }
 
           // ── category chips ─────────────────────────────
           Flow {
             width: parent.width
-            spacing: 6
+            spacing: Style.space(6)
             Repeater {
               model: root.categories
               Rectangle {
                 required property string modelData
-                width: catLabel.implicitWidth + 14; height: 26; radius: 13
-                color: modelData === root.selectedCategory
-                  ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.15)
-                  : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.05)
+                width: catLabel.implicitWidth + Style.space(14)
+                height: Style.space(26)
+                radius: Style.space(13)
+                color: modelData === root.selectedCategory ? root.subtleActive : root.subtle
                 border.color: modelData === root.selectedCategory ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.3) : "transparent"
                 border.width: 1
                 Text {
                   id: catLabel; anchors.centerIn: parent; text: modelData
-                  font.family: root.fontFamily; font.pixelSize: 11
+                  font.family: root.fontFamily; font.pixelSize: Style.font.bodySmall
                   font.weight: modelData === root.selectedCategory ? Font.DemiBold : Font.Normal
                   color: modelData === root.selectedCategory ? root.foreground : root.dim
                 }
@@ -274,18 +294,32 @@ Panel {
 
           // ── install toast ──────────────────────────────
           Rectangle {
-            width: parent.width; height: lastInstallResult !== "" ? 32 : 0
-            visible: lastInstallResult !== ""; radius: 8
-            color: lastInstallResult.indexOf("Failed") >= 0 ? Qt.rgba(0.9, 0.3, 0.3, 0.12) : Qt.rgba(0.3, 0.9, 0.5, 0.12)
-            Row { anchors.centerIn: parent; spacing: 6
-              Text { text: lastInstallResult.indexOf("Failed") >= 0 ? "\u2717" : "\u2713"; font.pixelSize: 14; color: lastInstallResult.indexOf("Failed") >= 0 ? "#f87171" : "#4ade80" }
-              Text { text: lastInstallResult; font.family: root.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold; color: lastInstallResult.indexOf("Failed") >= 0 ? "#f87171" : "#4ade80" }
+            width: parent.width
+            height: lastInstallResult !== "" ? Style.space(32) : 0
+            visible: lastInstallResult !== ""
+            radius: Style.cornerRadius
+            color: lastInstallResult.indexOf("Failed") >= 0
+              ? Qt.rgba(root.urgent.r, root.urgent.g, root.urgent.b, 0.12)
+              : Qt.rgba(statusColor(true).r, statusColor(true).g, statusColor(true).b, 0.12)
+            Row { anchors.centerIn: parent; spacing: Style.space(6)
+              Text {
+                text: lastInstallResult.indexOf("Failed") >= 0 ? "\u2717" : "\u2713"
+                font.pixelSize: Style.font.body
+                color: lastInstallResult.indexOf("Failed") >= 0 ? root.urgent : statusColor(true)
+              }
+              Text {
+                text: lastInstallResult
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                font.weight: Font.DemiBold
+                color: lastInstallResult.indexOf("Failed") >= 0 ? root.urgent : statusColor(true)
+              }
             }
             Timer { interval: 4000; running: lastInstallTime > 0; onTriggered: lastInstallResult = "" }
           }
 
           // ── separator ──────────────────────────────────
-          Rectangle { width: parent.width; height: 1; color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06) }
+          Rectangle { width: parent.width; height: 1; color: root.subtle }
 
           // ── plugins ────────────────────────────────────
           Repeater {
@@ -294,67 +328,73 @@ Panel {
             Rectangle {
               required property var modelData
               required property int index
-              width: column.width; height: 72; radius: 10
-              color: cardMouse.containsMouse
-                ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
-                : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.03)
+              width: column.width
+              height: Style.space(72)
+              radius: Style.cornerRadius
+              color: cardMouse.containsMouse ? root.subtleHover : root.subtle
               border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06)
               border.width: 1
 
               // color accent bar
               Rectangle {
                 anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
-                width: 3; radius: 1.5; color: accentColor(modelData.accent)
+                width: Style.space(3); radius: Style.space(1.5)
+                color: pluginAccent(modelData.accent)
               }
 
               // avatar
               Rectangle {
-                anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                width: 42; height: 42; radius: 11; color: accentColor(modelData.accent)
+                anchors.left: parent.left; anchors.leftMargin: Style.space(12)
+                anchors.verticalCenter: parent.verticalCenter
+                width: Style.space(42); height: Style.space(42); radius: Style.space(11)
+                color: pluginAccent(modelData.accent)
                 Text {
                   anchors.centerIn: parent; text: modelData.initials || "??"
-                  font.family: root.fontFamily; font.pixelSize: 14; font.weight: Font.Bold; color: "#000"
+                  font.family: root.fontFamily; font.pixelSize: Style.font.body
+                  font.weight: Font.Bold; color: background
                 }
               }
 
               // info
               Column {
-                anchors.left: parent.left; anchors.leftMargin: 62
-                anchors.right: installBtn.left; anchors.rightMargin: 8
-                anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                anchors.left: parent.left; anchors.leftMargin: Style.space(62)
+                anchors.right: installBtn.left; anchors.rightMargin: Style.space(8)
+                anchors.verticalCenter: parent.verticalCenter; spacing: Style.space(2)
 
                 Row {
-                  spacing: 6
+                  spacing: Style.space(6)
                   Text {
-                    text: modelData.name || modelData.id; font.family: root.fontFamily
-                    font.pixelSize: 13; font.weight: Font.DemiBold; color: root.foreground
+                    text: modelData.name || modelData.id
+                    font.family: root.fontFamily; font.pixelSize: Style.font.body
+                    font.weight: Font.DemiBold; color: root.foreground
                     elide: Text.ElideRight; width: Math.min(implicitWidth, parent.width)
                   }
                   Rectangle {
                     visible: modelData.kind === "Suite"
-                    width: suiteLbl.implicitWidth + 6; height: 14; radius: 3
-                    color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.1)
-                    Text { id: suiteLbl; anchors.centerIn: parent; text: "SUITE"; font.family: root.fontFamily; font.pixelSize: 8; font.weight: Font.Bold; color: root.dim }
+                    width: suiteLbl.implicitWidth + Style.space(6); height: Style.space(14); radius: Style.space(3)
+                    color: root.subtle
+                    Text { id: suiteLbl; anchors.centerIn: parent; text: "SUITE"; font.family: root.fontFamily; font.pixelSize: Style.font.caption; font.weight: Font.Bold; color: root.dim }
                   }
                 }
 
                 Text {
-                  text: modelData.description || "No description"; font.family: root.fontFamily
-                  font.pixelSize: 11; color: root.dim; elide: Text.ElideRight
+                  text: modelData.description || "No description"
+                  font.family: root.fontFamily; font.pixelSize: Style.font.bodySmall
+                  color: root.dim; elide: Text.ElideRight
                   width: parent.width; maximumLineCount: 1
                 }
 
                 Row {
-                  spacing: 4
-                  Text { text: modelData.category || ""; font.family: root.fontFamily; font.pixelSize: 9; color: root.dim }
-                  Text { text: modelData.author ? "\u00b7 " + modelData.author : ""; font.family: root.fontFamily; font.pixelSize: 9; color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.35); visible: modelData.author !== "" }
+                  spacing: Style.space(4)
+                  Text { text: modelData.category || ""; font.family: root.fontFamily; font.pixelSize: Style.font.caption; color: root.dim }
+                  Text { text: modelData.author ? "\u00b7 " + modelData.author : ""; font.family: root.fontFamily; font.pixelSize: Style.font.caption; color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.35); visible: modelData.author !== "" }
                   Repeater {
                     model: Math.min(modelData.tags ? modelData.tags.length : 0, 2)
                     Rectangle {
                       required property int index
-                      width: tagLbl.implicitWidth + 6; height: 14; radius: 3
-                      color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06)
-                      Text { id: tagLbl; anchors.centerIn: parent; text: modelData.tags[index]; font.family: root.fontFamily; font.pixelSize: 8; color: root.dim }
+                      width: tagLbl.implicitWidth + Style.space(6); height: Style.space(14); radius: Style.space(3)
+                      color: root.subtle
+                      Text { id: tagLbl; anchors.centerIn: parent; text: modelData.tags[index]; font.family: root.fontFamily; font.pixelSize: Style.font.caption; color: root.dim }
                     }
                   }
                 }
@@ -363,19 +403,24 @@ Panel {
               // install btn
               Rectangle {
                 id: installBtn
-                anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
-                width: 58; height: 28; radius: 6
+                anchors.right: parent.right; anchors.rightMargin: Style.space(10)
+                anchors.verticalCenter: parent.verticalCenter
+                width: Style.space(58); height: Style.space(28); radius: Style.space(6)
                 color: root.installingId === modelData.id
-                  ? Qt.rgba(0.9, 0.7, 0.2, 0.2)
+                  ? Qt.rgba(0.98, 0.75, 0.14, 0.2)
                   : isInstalled(modelData.id)
-                    ? Qt.rgba(0.3, 0.9, 0.5, 0.12)
-                    : accentColor(modelData.accent)
+                    ? Qt.rgba(statusColor(true).r, statusColor(true).g, statusColor(true).b, 0.12)
+                    : pluginAccent(modelData.accent)
                 border.color: "transparent"
                 Text {
                   anchors.centerIn: parent
                   text: root.installingId === modelData.id ? "..." : isInstalled(modelData.id) ? "\u2713" : "Get"
-                  font.family: root.fontFamily; font.pixelSize: 11; font.weight: Font.Bold
-                  color: root.installingId === modelData.id ? "#fbbf24" : isInstalled(modelData.id) ? "#4ade80" : "#000"
+                  font.family: root.fontFamily; font.pixelSize: Style.font.bodySmall; font.weight: Font.Bold
+                  color: root.installingId === modelData.id
+                    ? Qt.rgba(0.98, 0.75, 0.14, 1)
+                    : isInstalled(modelData.id)
+                      ? statusColor(true)
+                      : background
                 }
                 MouseArea {
                   anchors.fill: parent
@@ -391,17 +436,18 @@ Panel {
 
           // ── empty state ────────────────────────────────
           Column {
-            width: parent.width; spacing: 8; visible: root.filteredPlugins.length === 0 && registry !== null
-            Item { width: 1; height: 20 }
-            Text { text: "No plugins found"; font.family: root.fontFamily; font.pixelSize: 13; color: root.dim; anchors.horizontalCenter: parent.horizontalCenter }
-            Text { text: "Try a different search or category"; font.family: root.fontFamily; font.pixelSize: 11; color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.3); anchors.horizontalCenter: parent.horizontalCenter }
+            width: parent.width; spacing: Style.space(8)
+            visible: root.filteredPlugins.length === 0 && registry !== null
+            Item { width: 1; height: Style.space(20) }
+            Text { text: "No plugins found"; font.family: root.fontFamily; font.pixelSize: Style.font.body; color: root.dim; anchors.horizontalCenter: parent.horizontalCenter }
+            Text { text: "Try a different search or category"; font.family: root.fontFamily; font.pixelSize: Style.font.bodySmall; color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.3); anchors.horizontalCenter: parent.horizontalCenter }
           }
 
           // ── footer ─────────────────────────────────────
           Text {
             width: parent.width
             text: registry ? registry.totalPlugins + " community plugins \u00b7 " + installed.length + " installed" : "Fetching..."
-            font.family: root.fontFamily; font.pixelSize: 10
+            font.family: root.fontFamily; font.pixelSize: Style.font.caption
             color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.3)
             horizontalAlignment: Text.AlignHCenter
           }
