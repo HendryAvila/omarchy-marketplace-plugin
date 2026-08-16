@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "marketplace.plugins",
+  "name": "Marketplace",
+  "version": "1.0.0",
+  "author": "Hendry",
+  "license": "MIT",
+  "description": "Browse and install Omarchy plugins from the community marketplace.",
+  "kinds": ["bar-widget"],
+  "activation": "on-demand",
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Marketplace",
+    "description": "Browse, search, and install community plugins from omarchyplugins.com with one click.",
+    "category": "System",
+    "aliases": ["plugins", "marketplace", "store"],
+    "allowMultiple": false,
+    "defaults": {
+      "refreshIntervalSec": 3600
+    },
+    "schema": [
+      {
+        "key": "refreshIntervalSec",
+        "type": "integer",
+        "label": "Registry refresh interval (seconds)",
+        "min": 300,
+        "max": 86400,
+        "step": 300,
+        "defaultValue": 3600
+      }
+    ]
+  }
+}
